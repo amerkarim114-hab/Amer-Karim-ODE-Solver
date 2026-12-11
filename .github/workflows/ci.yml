@@ -1,0 +1,61 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: python -m pip install --upgrade pip pytest
+      - name: Test suite
+        run: python -m pytest -q
+      - name: Projectile matches the textbook
+        run: |
+          python -m odesolve --model projectile --speed 20 --angle 45 --t-end 3 --json > out.json
+          python - <<'PY'
+          import json
+          d = json.load(open("out.json"))
+          assert d["status"] == "ok", d
+          assert d["g"] == 9.8
+          assert abs(d["apex"]["y"] - 200 / 19.6) < 1e-2, d["apex"]
+          assert abs(d["range"] - 400 / 9.8) < 1e-2, d["range"]
+          print("projectile ok")
+          PY
+      - name: Adaptive solver rejects steps
+        run: |
+          python - <<'PY'
+          from odesolve import rk45
+          s = rk45(lambda t, y: [-1000.0 * y[0]], 0.0, [1.0], 0.5, rtol=1e-6)
+          assert s.rejected > 0, s.rejected
+          assert s.final[0] < 1e-9
+          print("adaptive ok")
+          PY
+      - name: Bad input is rejected
+        run: |
+          if python -m odesolve --model cooling --t-end -1; then
+            echo "negative time span was accepted"; exit 1
+          fi
+          echo "rejection ok"
+      - name: Demo data comes from the integrators
+        run: |
+          python tools/gen_demo.py
+          python - <<'PY'
+          import json
+          d = json.load(open("demo_data.json"))
+          assert len(d["cases"]) == 6, len(d["cases"])
+          for c in d["cases"]:
+              assert len(c["series"]["t"]) > 20, c["name"]
+          print("demo ok")
+          PY
