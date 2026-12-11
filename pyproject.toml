@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "amer-karim-ode-solver"
+version = "1.0.0"
+description = "RK4 and adaptive Dormand-Prince RK45 for physics ODEs: drag, RC, springs, cooling. By Amer Karim"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "Amer Karim"}]
+keywords = ["ode", "runge-kutta", "physics", "simulation"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Topic :: Scientific/Engineering :: Physics",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.scripts]
+odesolve = "odesolve.cli:main"
+
+[tool.setuptools]
+packages = ["odesolve"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
